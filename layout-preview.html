@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>筛片 · 布局预览</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "SF Pro Text", "PingFang SC", system-ui, sans-serif;
+    background: #d9d9de;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px;
+  }
+
+  .stage { width: 100%; max-width: 1000px; }
+
+  .window {
+    width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.25);
+    background: #fff;
+    display: flex; flex-direction: column;
+  }
+
+  /* ── 标题栏 ── */
+  .titlebar {
+    height: 52px; flex: none;
+    background: linear-gradient(#f6f6f8, #ececf0);
+    border-bottom: 1px solid #c9c9ce;
+    display: flex; align-items: center; padding: 0 14px; gap: 10px;
+  }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .lights i:nth-child(1) { background: #ff5f57; }
+  .lights i:nth-child(2) { background: #febc2e; }
+  .lights i:nth-child(3) { background: #28c840; }
+  .toolbtn {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 26px; padding: 0 9px; border-radius: 6px;
+    font-size: 12px; color: #3a3a3c; background: transparent;
+  }
+  .toolbtn.on { background: #d8d8dd; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
+  .toolbtn svg { width: 14px; height: 14px; opacity: .75; }
+  .spacer { flex: 1; }
+  .badge {
+    background: #e8453c; color: #fff; font-size: 10px; font-weight: 600;
+    border-radius: 9px; padding: 1px 6px; min-width: 18px; text-align: center;
+  }
+
+  /* ── 大图区 ── */
+  .preview {
+    position: relative;
+    height: 430px; flex: none;
+    background: #f0f0f2;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .photo {
+    width: 470px; height: 330px; border-radius: 3px;
+    background:
+      radial-gradient(circle at 28% 32%, #ffd9a3 0%, transparent 42%),
+      radial-gradient(circle at 74% 68%, #9ec5d8 0%, transparent 52%),
+      linear-gradient(150deg, #f7c59f 0%, #cdb0c8 46%, #7f9ec4 100%);
+    box-shadow: 0 8px 22px rgba(0,0,0,.20);
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .photo::after {
+    content: "IMG_2481.JPG";
+    font-size: 11px; letter-spacing: .11em; color: rgba(255,255,255,.82);
+    text-transform: uppercase;
+  }
+  .marked-pill {
+    position: absolute; top: 14px; left: 14px;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #e8453c; color: #fff;
+    font-size: 11px; font-weight: 500;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .marked-pill svg { width: 12px; height: 12px; }
+
+  /* 大图上方的信息条（文件名/大小） */
+  .fileinfo {
+    height: 44px; flex: none;
+    border-top: 1px solid #d4d4d8;
+    background: #ececf0;
+    display: flex; align-items: center; padding: 0 16px; gap: 16px;
+  }
+  .fileinfo .name { font-size: 13px; font-weight: 600; color: #1d1d1f; }
+  .fileinfo .path { font-size: 10px; color: #86868b; margin-top: 1px; }
+  .fileinfo .right { text-align: right; font-size: 11px; color: #86868b; line-height: 1.45; }
+
+  /* ── 胶片条 ── */
+  .film { flex: none; background: #e9e9ed; border-top: 1px solid #c9c9ce; }
+  .film-head {
+    height: 30px; display: flex; align-items: center;
+    padding: 0 14px; gap: 10px;
+    font-size: 11px; color: #6e6e73;
+  }
+  .film-head .seg {
+    display: flex; background: #dcdce1; border-radius: 6px; padding: 1px;
+    margin-left: auto;
+  }
+  .film-head .seg span {
+    font-size: 10.5px; padding: 2px 11px; border-radius: 5px; color: #55555a;
+  }
+  .film-head .seg span.active {
+    background: #fff; color: #1d1d1f; box-shadow: 0 1px 2px rgba(0,0,0,.16);
+  }
+  .film-head .counter { font-variant-numeric: tabular-nums; color: #86868b; }
+
+  .rail {
+    height: 112px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 0 8px 14px;
+    overflow: hidden;
+  }
+  .cell {
+    flex: none; width: 94px; padding: 3px; border-radius: 7px;
+    background: transparent; text-align: center;
+  }
+  .cell.current {
+    background: rgba(0,122,255,.12);
+    box-shadow: inset 0 0 0 2px #007aff;
+  }
+  .cell .thumb {
+    width: 88px; height: 76px; border-radius: 5px; position: relative;
+    background: linear-gradient(150deg, #f7c59f, #cdb0c8 52%, #7f9ec4);
+    overflow: hidden;
+  }
+  .cell:nth-child(3n) .thumb { background: linear-gradient(150deg,#bfe0c8,#8fb9a8 60%,#5d8f86); }
+  .cell:nth-child(3n+1) .thumb { background: linear-gradient(150deg,#f3d7c3,#e0a98e 58%,#b3765f); }
+  .cell:nth-child(4n) .thumb { background: linear-gradient(150deg,#cfd6ee,#a7b1cf 60%,#75809f); }
+  .cell .cap {
+    margin-top: 3px; font-size: 9px; color: #6e6e73;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cell.current .cap { color: #1d1d1f; }
+  .cell.marked .thumb { filter: brightness(.8); }
+  .cell.marked .thumb::after {
+    content: "🗑"; position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; background: rgba(232,69,60,.34);
+  }
+  .cell.marked .cap { color: #b45a52; }
+  .cell .play {
+    position: absolute; right: 5px; bottom: 5px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: rgba(0,0,0,.5); color: #fff;
+    font-size: 8px; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── 状态栏 ── */
+  .status {
+    height: 38px; flex: none;
+    border-top: 1px solid #c9c9ce;
+    background: #e9e9ed;
+    display: flex; align-items: center; padding: 0 14px; gap: 16px;
+    font-size: 11.5px; color: #6e6e73;
+  }
+  .status .danger { color: #e8453c; font-weight: 500; }
+  .hintbar {
+    margin: 0 auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #e8453c; color: #fff;
+    padding: 4px 11px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 500;
+    box-shadow: 0 1px 4px rgba(232,69,60,.35);
+  }
+  .hintbar em { font-style: normal; font-size: 10px; opacity: .85; }
+  .keys { display: flex; gap: 11px; font-size: 10.5px; color: #9a9aa0; }
+  .keys b {
+    font-weight: 500; background: #dbdbe0; color: #55555a;
+    padding: 1px 4px; border-radius: 3px; margin-right: 2px;
+    font-family: "SF Mono", ui-monospace, monospace;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+<div class="window">
+
+  <div class="titlebar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div style="width:8px"></div>
+    <span class="toolbtn">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 4.5A1.5 1.5 0 013.5 3h2.6l1.2 1.4h5.2A1.5 1.5 0 0114 5.9v5.6A1.5 1.5 0 0112.5 13h-9A1.5 1.5 0 012 11.5v-7z"/></svg>
+      选择文件夹
+    </span>
+    <div class="spacer"></div>
+
+    <span class="toolbtn">名称 ⌄</span>
+    <span class="toolbtn on">
+      <svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="3.5" width="12" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="5.6" cy="7" r="1" /></svg>
+      只看媒体
+    </span>
+    <span class="toolbtn">包含子文件夹</span>
+    <span class="toolbtn" style="gap:6px">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 5h8l-.8 8H4.8L4 5zm2-2h4v2H6V3z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+      待删除 <span class="badge">3</span>
+    </span>
+  </div>
+
+  <div class="preview">
+    <div class="photo"></div>
+    <div class="marked-pill">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 3h8l-.8 9H4.8L4 3zm2-1h4v2H6V2z"/></svg>
+      已标记删除
+    </div>
+  </div>
+
+  <div class="fileinfo">
+    <div>
+      <div class="name">IMG_2481.JPG</div>
+      <div class="path">/Volumes/Photos/2026-10 京都</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="right">8.4 MB<br>2026年10月18日 14:32</div>
+  </div>
+
+  <div class="film">
+    <div class="film-head">
+      <span>128 个文件</span>
+      <div class="seg"><span class="active">全部</span><span>已标记</span></div>
+      <span class="counter">36 / 128</span>
+    </div>
+    <div class="rail">
+      <div class="cell"><div class="thumb"></div><div class="cap">IMG_2476.JPG</div></div>
+      <div class="cell marked"><div class="thumb"><div class="play">▶</div></div><div class="cap">IMG_2477.MOV</div></div>
+      <div class="cell"><div class="thumb"></div><div class="cap">IMG_2478.JPG</div></div>
+      <div class="cell current"><div class="thumb"></div><div class="cap">IMG_2481.JPG</div></div>
+      <div class="cell"><div class="thumb"></div><div class="cap">IMG_2482.JPG</div></div>
+      <div class="cell marked"><div class="thumb"></div><div class="cap">IMG_2483.JPG</div></div>
+      <div class="cell"><div class="thumb"><div class="play">▶</div></div><div class="cap">IMG_2484.MOV</div></div>
+      <div class="cell"><div class="thumb"></div><div class="cap">IMG_2485.JPG</div></div>
+      <div class="cell marked"><div class="thumb"></div><div class="cap">IMG_2486.JPG</div></div>
+      <div class="cell"><div class="thumb"></div><div class="cap">IMG_2487.JPG</div></div>
+    </div>
+  </div>
+
+  <div class="status">
+    <span class="danger">3 个待删除 · 42.6 MB</span>
+    <span class="hintbar">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 3h8l-.8 9H4.8L4 3zm2-1h4v2H6V2z"/></svg>
+      已标记：IMG_2486.JPG <em>⌘Z 撤销</em>
+    </span>
+    <span class="keys">
+      <span><b>← →</b>切换</span>
+      <span><b>↑</b>标记</span>
+      <span><b>↓</b>撤销</span>
+      <span><b>空格</b>预览</span>
+      <span><b>⌘Z</b>回退</span>
+    </span>
+  </div>
+
+</div>
+</div>
+</div>
+</body>
+</html>

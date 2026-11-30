@@ -1,0 +1,6 @@
+.build/
+.swiftpm/
+CullDemo.app/
+.DS_Store
+*.xcuserstate
+Docs/HANDOFF.md
